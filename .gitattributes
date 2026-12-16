@@ -1,0 +1,86 @@
+# Line endings and binary handling for this vault.
+#
+# This repository is edited from three places at once: Obsidian on Windows, an
+# automated agent on a Linux VPS, and the Spec Kit tooling. A single line-ending
+# convention keeps diffs meaningful and stops phantom merge conflicts during
+# synchronization, where both sides would otherwise rewrite every line of a file
+# without changing its content.
+#
+# `eol=lf` here deliberately overrides `core.autocrlf=true`, which is the machine
+# default. It applies to the working tree as well, so a checkout on Windows also
+# produces LF. Obsidian writes LF natively, so this matches the editor rather than
+# fighting it.
+
+# Custom macro: a binary file is never diffed, never merged and never normalized.
+# `-eol` is cleared explicitly so that the catch-all rule below cannot leave a
+# misleading `eol=lf` on a PNG or a PDF.
+[attr]bin   -diff -merge -text -eol
+
+# --- Text: normalized to LF in the repository and in every working tree -------
+
+* text=auto eol=lf
+
+# Notes and vault artifacts
+*.md        text eol=lf
+*.markdown  text eol=lf
+*.canvas    text eol=lf
+*.base      text eol=lf
+*.txt       text eol=lf
+*.csv       text eol=lf
+
+# Data and configuration
+*.json      text eol=lf
+*.yml       text eol=lf
+*.yaml      text eol=lf
+*.toml      text eol=lf
+
+# Code and tooling
+*.ps1       text eol=lf
+*.sh        text eol=lf
+*.js        text eol=lf
+*.ts        text eol=lf
+*.css       text eol=lf
+*.html      text eol=lf
+
+# SVG is text, despite living next to images
+*.svg       text eol=lf
+
+# --- Binary: never normalized, never diffed ----------------------------------
+
+# Images and media that land in Attachments/. Declared explicitly so a future
+# `text=auto` heuristic can never be tempted to treat one as text.
+*.png       bin
+*.jpg       bin
+*.jpeg      bin
+*.gif       bin
+*.webp      bin
+*.bmp       bin
+*.tif       bin
+*.tiff      bin
+*.ico       bin
+*.heic      bin
+*.pdf       bin
+*.mp3       bin
+*.m4a       bin
+*.wav       bin
+*.ogg       bin
+*.flac      bin
+*.mp4       bin
+*.webm      bin
+*.mov       bin
+
+# Archives and office documents
+*.zip       bin
+*.gz        bin
+*.7z        bin
+*.docx      bin
+*.xlsx      bin
+*.pptx      bin
+*.odt       bin
+
+# --- Generated artifacts -----------------------------------------------------
+
+# Source maps and minified bundles are generated; they should not pollute diff
+# review, but they are still text.
+*.js.map    text eol=lf -diff
+*.min.js    text eol=lf -diff

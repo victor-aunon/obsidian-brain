@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""vault-lint — validate an Obsidian P.A.R.A. vault.
+
+Thin executable wrapper around the `vault_lint` package that lives with the tooling.
+It exists so the skill can call one stable path (`scripts/vault-lint`) whether the
+package is a checkout next to it or an installed module.
+
+Search order for the `vault_lint` package:
+
+1. `$VAULT_LINT_SRC`                     — explicit override (a directory containing vault_lint/)
+2. `<script_dir>/../../src`              — this repository's layout (hermes-agent/scripts/…)
+3. `<script_dir>/../src`                 — skill installed at the repository root
+4. `$HERMES_HOME/skills/hermes-agent/src`— portable installation with a vendored package
+5. the normal Python path                — `pip install`-style deployment
+
+If none of them resolve, the exit code is 3 (vault unreadable / tooling unavailable),
+never 0: a gate that cannot run must not look like a clean vault.
+
+Standard library only, no network access. Read-only: it never modifies the vault.
+"""
+
+import os
+import sys
+
+EXIT_TOOLING_UNAVAILABLE = 3
+
+
+def _candidate_dirs():
+    # realpath, not abspath: the recommended install is a symlink to the repository,
+    # and abspath would keep the link path so `<skill>/../../src` misses the package.
+    here = os.path.dirname(os.path.realpath(__file__))
+    env_src = os.environ.get('VAULT_LINT_SRC')
+    if env_src:
+        yield os.path.abspath(env_src)
+    yield os.path.abspath(os.path.join(here, '..', '..', 'src'))
+    yield os.path.abspath(os.path.join(here, '..', 'src'))
+    vault_path = os.environ.get('OBSIDIAN_VAULT_PATH')
+    if vault_path:
+        yield os.path.abspath(os.path.join(
+            os.path.dirname(os.path.abspath(vault_path)), 'src'))
+    hermes_home = os.environ.get('HERMES_HOME')
+    if hermes_home:
+        yield os.path.abspath(os.path.join(
+            hermes_home, 'skills', 'hermes-agent', 'src'))
+        yield os.path.abspath(os.path.join(
+            hermes_home, 'skills', 'note-taking', 'hermes-agent', 'src'))
+    yield here
+
+
+def _import_package():
+    for candidate in _candidate_dirs():
+        if os.path.isdir(os.path.join(candidate, 'vault_lint')):
+            if candidate not in sys.path:
+                sys.path.insert(0, candidate)
+            break
+    try:
+        from vault_lint.report import main  # noqa: WPS433 (deliberate late import)
+    except ImportError as exc:  # pragma: no cover - environment failure path
+        sys.stderr.write(
+            'vault-lint: the `vault_lint` package could not be located.\n'
+            f'  ({exc})\n'
+            '  Point VAULT_LINT_SRC at the directory that contains `vault_lint/`, or keep\n'
+            '  this script inside a clone of the repository so `<repo>/src` is found.\n'
+            '  Nothing was linted; this is not a clean result.\n'
+        )
+        return EXIT_TOOLING_UNAVAILABLE
+    return main()
+
+
+if __name__ == '__main__':
+    sys.exit(_import_package())
