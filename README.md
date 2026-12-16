@@ -1,3 +1,5 @@
+![obsidian-brain — Vault P.A.R.A. en texto plano y Git custodiado por Hermes Agent](docs/assets/readme-banner.svg)
+
 # obsidian-brain
 
 Un vault P.A.R.A. en texto plano, versionado con git, que Hermes puede leer y
